@@ -17,29 +17,22 @@ db_name = db_config[:database] || "phoenix_kit_document_creator_test"
 # PhoenixKitDocumentCreator.Test.LiveDatabaseGuard's moduledoc.
 PhoenixKitDocumentCreator.Test.LiveDatabaseGuard.check!(db_name)
 
-# The preflight ships in core (2.22.3+), and this module's core floor
-# predates it — so it is used when the running core has it, and otherwise
-# this falls through to a plain connect attempt below.
+# One classified connection attempt, with the repo's OWN credentials and
+# transport, before anything starts the pool.
+#
+# This replaces a `psql -lqt` listing. That check asked the wrong question:
+# it ran as the shell's user over a unix socket, so it reported "the
+# database is there" and said nothing about whether the CONFIGURED role
+# could reach it over TCP. When it could not, the answer arrived minutes
+# later as a pool checkout timeout that reads like a flaky test.
 db_check =
-  if Code.ensure_loaded?(PhoenixKit.TestSupport.PostgresPreflight) do
-    # One classified connection attempt, with the repo's OWN credentials and
-    # transport, before anything starts the pool.
-    #
-    # This replaces a `psql -lqt` listing. That check asked the wrong question:
-    # it ran as the shell's user over a unix socket, so it reported "the
-    # database is there" and said nothing about whether the CONFIGURED role
-    # could reach it over TCP. When it could not, the answer arrived minutes
-    # later as a pool checkout timeout that reads like a flaky test.
-    case PhoenixKit.TestSupport.PostgresPreflight.check(db_config) do
-      :ok ->
-        :exists
+  case PhoenixKit.TestSupport.PostgresPreflight.check(db_config) do
+    :ok ->
+      :exists
 
-      {:error, _reason, message} ->
-        IO.puts(:stderr, "\n" <> message)
-        :not_found
-    end
-  else
-    :try_connect
+    {:error, _reason, message} ->
+      IO.puts(:stderr, "\n" <> message)
+      :not_found
   end
 
 repo_available =
@@ -179,42 +172,4 @@ end
 # anything and was simply hiding four passing tests from every run.
 exclude = if repo_available, do: [], else: [:integration]
 
-# `:requires_phoenix_kit_i18n_api` gates tests that use
-# `PhoenixKit.Dashboard.Tab.localized_label/1` (the gettext_backend
-# API introduced by phoenix_kit#522). Standalone runs against a Hex
-# `phoenix_kit` that pre-dates the API would crash with
-# `UndefinedFunctionError`; the conditional skip below lets the suite
-# stay green until the consumer upgrades.
-exclude =
-  if Code.ensure_loaded?(PhoenixKit.Dashboard.Tab) and
-       function_exported?(PhoenixKit.Dashboard.Tab, :localized_label, 1) do
-    exclude
-  else
-    require Logger
-
-    Logger.info(
-      "[test_helper] PhoenixKit.Dashboard.Tab.localized_label/1 not available — " <>
-        "i18n tests excluded. They will run automatically once `phoenix_kit` is " <>
-        "upgraded to a release that ships the gettext_backend API."
-    )
-
-    [:requires_phoenix_kit_i18n_api | exclude]
-  end
-
-# `migrations_build_alone_test.exs` uses core's
-# `PhoenixKit.TestSupport.ModuleChainCheck`, which the first core release after
-# 2.64.1 ships; against an older core in `deps/` it is excluded.
-exclude =
-  if Code.ensure_loaded?(PhoenixKit.TestSupport.ModuleChainCheck),
-    do: exclude,
-    else: [:requires_module_chain_check | exclude]
-
 ExUnit.start(exclude: exclude)
-
-# The manifest test builds the module's tables with `ModuleChainCheck.build_alone/4`
-# and hands the manifest to repair (`PhoenixKit.Module.expected_schema/0`); both
-# arrive in the first core release after 2.64.1.
-unless Code.ensure_loaded?(PhoenixKit.TestSupport.ModuleChainCheck) and
-         function_exported?(PhoenixKit.TestSupport.ModuleChainCheck, :build_alone, 4) do
-  ExUnit.configure(exclude: [:requires_core_expected_schema | ExUnit.configuration()[:exclude]])
-end

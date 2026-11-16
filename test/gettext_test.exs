@@ -5,12 +5,6 @@ defmodule PhoenixKitDocumentCreator.GettextTest do
   # is in practice safe, the guide pins this to `false` for clarity.
   use ExUnit.Case, async: false
 
-  # Excluded by `test/test_helper.exs` when running against a `phoenix_kit`
-  # release that pre-dates `PhoenixKit.Dashboard.Tab.localized_label/1`.
-  # Once the consumer upgrades, the helper detects it and these tests
-  # run automatically.
-  @moduletag :requires_phoenix_kit_i18n_api
-
   alias PhoenixKit.Dashboard.Tab
 
   test "PhoenixKitDocumentCreator.Gettext compiles and is a valid gettext backend" do

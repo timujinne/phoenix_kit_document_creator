@@ -88,28 +88,9 @@ defmodule PhoenixKitDocumentCreator.MixProject do
     [
       # PhoenixKit provides the Module behaviour and Settings API — and, since
       # the `put_slug/3` adoption, the slug changeset glue as well.
-      # The floor is REQUIRED, not preferred. Three facts set it:
-      #   - `Template.changeset/2` calls `PhoenixKit.Utils.Slug.put_slug/3`,
-      #     which does not exist before core 2.4.0.
-      #   - `Paths.integrations/0` links to `/admin/settings/integrations` as
-      #     the WEBSITE-wide connections page. Core 2.4–2.18 served the personal
-      #     page at that path, 2.19–2.21.2 served the website page under a
-      #     `/website` segment, and only 2.21.3 renamed it to the bare path.
-      # Under a looser floor a host resolves a core where the link lands on the
-      # wrong page — in the consumer's app, never in this repo's own run,
-      # because the workspace always resolves the newest core.
-      #   - 2.43.0 is the floor now: it is the first core that compiles on
-      #     Erlang/OTP 28 (older releases keep a regex in a module attribute).
-      #   - 2.38.0 was the floor before that: the actor and activity log come from
-      #     `PhoenixKitWeb.Actor` and `Activity.log/3`, the template image
-      #     scope folder from `Storage.ResourceFolders`, and the edit forms use
-      #     `mount_multilang(open_on:)` — none feature-detected, so an older
-      #     core fails to compile the package.
-      # Patch-precise floor in the compound form, so every later 2.x minor
-      # still satisfies it (see test/core_pin_conformance_test.exs).
-      # Floor 2.65.0: the first core with the `file_references/0` and `expected_schema/0`
-      # callbacks this module implements (`@impl`). The ceiling is open through core 3.x.
-      pk_dep(:phoenix_kit, ">= 2.65.0 and < 4.0.0"),
+      # Floor 3.5.0 (the ecosystem-wide minimum), ceiling open through every
+      # core 3.x (see test/core_pin_conformance_test.exs).
+      pk_dep(:phoenix_kit, ">= 3.5.0 and < 4.0.0"),
 
       # Test-only: the project link's foreign key and the tests that link a
       # document to a project need Projects' tables, which its own chain
