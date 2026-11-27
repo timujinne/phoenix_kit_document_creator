@@ -53,10 +53,6 @@ Deliberate non-features. Don't reintroduce them without checking first.
   `PhoenixKit.Integrations.authenticated_request/4` handles 401 token refresh;
   everything else surfaces as `{:error, _}` to the caller.
 - **No telemetry hooks.**
-- **No JS bundle.** `js_sources/0` is not implemented. One inline `<script>`
-  survives in `DocumentsLive` and is a known defect, not a pattern to copy —
-  see Landmines and TODOs.
-
 ## Commands
 
 ```bash
@@ -123,11 +119,29 @@ mix gettext.extract --merge priv/gettext
   `:phoenix_kit_css_sources` compiler adds this package to the host's Tailwind
   scan paths; classes used only in this module's templates would otherwise be
   purged.
-- **JS hooks.** None. `js_sources/0` is unimplemented, so there is no bundle to
-  register. A hook belongs in a `js_sources/0` bundle under a namespaced
-  global; an inline `<script>` is the broken pattern, because morphdom does not
-  execute inserted script tags and the listener vanishes on LiveView
-  navigation.
+- **JS hooks.** One bundle, `priv/static/assets/phoenix_kit_document_creator.js`
+  (hand-written, no build step), declared by `js_sources/0` under the global
+  `PhoenixKitDocumentCreatorHooks`; core's `:phoenix_kit_js_sources` compiler
+  folds it into the host's `phoenix_kit_modules.js`. Its one hook,
+  `PhoenixKitDocumentCreatorPage`, sits on `DocumentsLive`'s hidden
+  `#silent-refresh-btn`: it handles the `open-url` and `download-pdf` push
+  events and clicks the button when the tab comes back after three seconds
+  away. A new hook goes into that file under a namespaced name; never an
+  inline `<script>` (morphdom does not execute inserted script tags, and a
+  Content-Security-Policy blocks it). `test/js/*.test.cjs` run from `mix test`
+  (`test/js_hooks_test.exs`, skipped without node).
+- **Content-Security-Policy.** The module works under a host's nonce policy
+  (`script-src 'self' 'nonce-…'`; core's `guides/content-security-policy.md`):
+  it renders no inline `<script>` / `<style>` and no inline event handler
+  (`onclick=` …; no nonce covers an attribute — use a `phx-` binding or a hook
+  in the bundle, not core's `data-pk-*`, which the published core does not
+  listen for). An inline tag added later takes the nonce from
+  `PhoenixKitDocumentCreator.Web.CSP` (`nonce/1` in HEEx, `attr/1` in a
+  string), which feature-detects core's `PhoenixKitWeb.CSP` because the core
+  floor is older; `ProjectDocumentsLive` (nested, bare `Phoenix.LiveView`) has
+  `on_mount(PhoenixKitDocumentCreator.Web.CSP)`.
+  `test/phoenix_kit_document_creator/web/csp_inline_tags_test.exs` enforces
+  it. Inline `style="…"` attributes are not covered.
 - **`enabled?/0` must `rescue` and `catch :exit`.** Module discovery runs early
   in boot, before Settings may be ready, and the test sandbox can exit the pool
   checkout under a caller — both paths must return `false` rather than crash.
@@ -191,12 +205,6 @@ mix gettext.extract --merge priv/gettext
 
 ### Landmines
 
-- **The inline `<script>` in `DocumentsLive`.** It registers the
-  `phx:open-url` / `phx:download-pdf` / `visibilitychange` listeners and is
-  guarded by `window.__pkDocCreatorInitialized` so re-renders don't double-bind.
-  The guard is a workaround, not a fix: script tags inserted by morphdom are not
-  executed, and any host `Content-Security-Policy: script-src 'self'` kills the
-  block. Don't add a second one.
 - **Bulk register calls fan out one PubSub broadcast each.**
   `register_existing_document/2` and `register_existing_template/2` default to
   `emit_pubsub: true`. A bulk caller must pass `emit_pubsub: false` and call
@@ -500,7 +508,7 @@ publish has succeeded.
 - **Serve PDF exports from a signed download endpoint, not the LiveView
   socket.** `DocumentsLive`'s `export_pdf` event calls `Documents.export_pdf/1`,
   base64-encodes the binary and pushes it as a `phx:download-pdf` event, which
-  the inline `<script>` turns into a `data:` link. A 5 MB cap currently rejects
+  the page hook (`PhoenixKitDocumentCreatorPage`) turns into a `data:` link. A 5 MB cap currently rejects
   anything larger with a "export from Google Docs instead" message, so the
   socket no longer stalls — but the payload still inflates 33% via base64 and
   the PDF sits in LiveView assigns until the JS fires (`N concurrent admins ×
@@ -524,10 +532,3 @@ publish has succeeded.
   which only works grouped by parent. Fix: page the unmatched records in chunks
   of 40, group by `folder_id`, one batched query per (folder_id, chunk).
   Trigger: a sync that visibly hangs after a bulk Drive reorganisation.
-- **Move the inline `<script>` in `DocumentsLive` into a hook.** It listens for
-  `phx:open-url`, `phx:download-pdf` and a `visibilitychange` silent-refresh,
-  guarded by `window.__pkDocCreatorInitialized` against duplicate registration.
-  Script tags in a `~H` template are not executed by morphdom on navigation and
-  break under a host `Content-Security-Policy: script-src 'self'`. The fix is a
-  `js_sources/0` bundle exposing the hook under a namespaced global, and a
-  mount-time `phx-hook` on a hidden element instead of the block.

@@ -21,6 +21,10 @@ defmodule PhoenixKitDocumentCreator.Web.ProjectDocumentsLive do
 
   use Phoenix.LiveView
 
+  # The page's CSP nonce, handed over by the hub in the session: a nested view
+  # skips the live session's `on_mount`.
+  on_mount(PhoenixKitDocumentCreator.Web.CSP)
+
   alias PhoenixKitDocumentCreator.Documents
   alias PhoenixKitDocumentCreator.GoogleDocsClient
   alias PhoenixKitDocumentCreator.Paths

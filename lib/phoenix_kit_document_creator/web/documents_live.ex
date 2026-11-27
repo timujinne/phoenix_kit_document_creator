@@ -1530,7 +1530,16 @@ defmodule PhoenixKitDocumentCreator.Web.DocumentsLive do
       <% end %>
     </div>
 
-    <button id="silent-refresh-btn" phx-click="silent_refresh" class="hidden" />
+    <%!-- The page's JS (open-url / download-pdf events, the refresh on
+         returning to the tab) is the hook of this hidden button, shipped
+         through js_sources/0: no inline <script>, which a
+         Content-Security-Policy blocks and live navigation never runs. --%>
+    <button
+      id="silent-refresh-btn"
+      phx-click="silent_refresh"
+      phx-hook="PhoenixKitDocumentCreatorPage"
+      class="hidden"
+    />
 
     <%!-- Create document modal --%>
     <.modal
@@ -1702,43 +1711,6 @@ defmodule PhoenixKitDocumentCreator.Web.DocumentsLive do
         </button>
       </:actions>
     </PhoenixKitWeb.Components.Core.Modal.modal>
-
-    <script>
-      // Idempotent script — guarded to prevent duplicate listeners on re-render (M3)
-      if (!window.__pkDocCreatorInitialized) {
-        window.__pkDocCreatorInitialized = true;
-
-        window.addEventListener("phx:open-url", function(e) {
-          var a = document.createElement("a");
-          a.href = e.detail.url;
-          a.target = "_blank";
-          a.rel = "noopener";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        });
-        window.addEventListener("phx:download-pdf", function(e) {
-          var a = document.createElement("a");
-          a.href = "data:application/pdf;base64," + e.detail.base64;
-          a.download = e.detail.filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        });
-        // Silently check for changes when tab regains focus (user returns from Google Docs)
-        (function() {
-          var lastHidden = 0;
-          document.addEventListener("visibilitychange", function() {
-            if (document.visibilityState === "hidden") {
-              lastHidden = Date.now();
-            } else if (document.visibilityState === "visible" && Date.now() - lastHidden > 3000) {
-              var btn = document.getElementById("silent-refresh-btn");
-              if (btn) btn.click();
-            }
-          });
-        })();
-      }
-    </script>
     """
   end
 

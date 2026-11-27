@@ -151,6 +151,21 @@ defmodule PhoenixKitDocumentCreator do
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_document_creator]
 
+  # The documents page's hook (`PhoenixKitDocumentCreatorPage`): core's
+  # `:phoenix_kit_js_sources` compiler folds the bundle into the host's
+  # `phoenix_kit_modules.js`. The hook name is namespaced because that fold is
+  # last-write-wins across every module's bundle and core's own hooks.
+  @impl PhoenixKit.Module
+  def js_sources do
+    [
+      %{
+        app: :phoenix_kit_document_creator,
+        file: "static/assets/phoenix_kit_document_creator.js",
+        global: "PhoenixKitDocumentCreatorHooks"
+      }
+    ]
+  end
+
   @impl PhoenixKit.Module
   def route_module, do: PhoenixKitDocumentCreator.Web.Routes
 

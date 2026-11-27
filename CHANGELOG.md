@@ -1,3 +1,9 @@
+## Unreleased
+
+### Changed
+
+- **Works under a nonce Content-Security-Policy** (#66; core's `guides/content-security-policy.md`). The documents page's inline `<script>` (opening a document's URL in a new tab, the PDF download, the refresh on returning to the tab) is now a LiveView hook, `PhoenixKitDocumentCreatorPage`, in `priv/static/assets/phoenix_kit_document_creator.js`, declared by the new `js_sources/0`. It also works when the page is reached by live navigation, where the inline script never ran. **A host must recompile** so the `:phoenix_kit_js_sources` compiler rebuilds `phoenix_kit_modules.js` with this bundle, and its root layout must load that file (as `mix phoenix_kit.install` / `update` set up); without it those three behaviours do nothing. `ProjectDocumentsLive` takes the page's nonce from its parent when the installed core supports it (`PhoenixKitDocumentCreator.Web.CSP`, feature-detected; no change on an older core).
+
 ## 0.10.0 - 2026-10-27
 
 ### Changed
