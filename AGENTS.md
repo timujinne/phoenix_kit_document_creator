@@ -121,8 +121,12 @@ mix gettext.extract --merge priv/gettext
   purged.
 - **JS hooks.** One bundle, `priv/static/assets/phoenix_kit_document_creator.js`
   (hand-written, no build step), declared by `js_sources/0` under the global
-  `PhoenixKitDocumentCreatorHooks`; core's `:phoenix_kit_js_sources` compiler
-  folds it into the host's `phoenix_kit_modules.js`. Its one hook,
+  `PhoenixKitDocumentCreatorHooks` with `scope: :admin` and
+  `hooks: ["PhoenixKitDocumentCreatorPage"]` — the only page mounting it is the
+  admin documents page, so a core that supports `:scope` folds the bundle into
+  the host's admin bundle (loaded on the hook's first mount) instead of the
+  `phoenix_kit_modules.js` every page loads; a core older than that ignores the
+  two extra keys and loads it with the rest. Its one hook,
   `PhoenixKitDocumentCreatorPage`, sits on `DocumentsLive`'s hidden
   `#silent-refresh-btn`: it handles the `open-url` and `download-pdf` push
   events and clicks the button when the tab comes back after three seconds

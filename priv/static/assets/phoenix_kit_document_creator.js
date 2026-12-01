@@ -33,7 +33,10 @@
   var Page = {
     mounted: function () {
       var self = this;
-      var lastHidden = 0;
+      // Start "just hidden": a visible event with no preceding hidden (the
+      // element re-created while the tab was away, a browser firing one on
+      // load) must not read as "away longer than AWAY_MS" and click.
+      var lastHidden = Date.now();
 
       this.handleEvent("open-url", function (payload) {
         clickLink({ href: payload.url, target: "_blank", rel: "noopener" });

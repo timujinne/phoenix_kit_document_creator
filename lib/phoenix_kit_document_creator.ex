@@ -151,17 +151,23 @@ defmodule PhoenixKitDocumentCreator do
   @impl PhoenixKit.Module
   def css_sources, do: [:phoenix_kit_document_creator]
 
-  # The documents page's hook (`PhoenixKitDocumentCreatorPage`): core's
-  # `:phoenix_kit_js_sources` compiler folds the bundle into the host's
-  # `phoenix_kit_modules.js`. The hook name is namespaced because that fold is
-  # last-write-wins across every module's bundle and core's own hooks.
+  # The documents page's hook (`PhoenixKitDocumentCreatorPage`), an admin-only
+  # page: `scope: :admin` keeps the bundle out of the `phoenix_kit_modules.js`
+  # every public page loads — a core that supports `:scope` folds it into the
+  # admin bundle (loaded on the hook's first mount), an older core ignores the
+  # extra keys and loads it with the rest. The hook name is namespaced because
+  # the fold is last-write-wins across every module's bundle and core's own
+  # hooks. All `push_event`s the hook handles are click-triggered, so none is
+  # sent in the window before the admin bundle arrives.
   @impl PhoenixKit.Module
   def js_sources do
     [
       %{
         app: :phoenix_kit_document_creator,
         file: "static/assets/phoenix_kit_document_creator.js",
-        global: "PhoenixKitDocumentCreatorHooks"
+        global: "PhoenixKitDocumentCreatorHooks",
+        scope: :admin,
+        hooks: ["PhoenixKitDocumentCreatorPage"]
       }
     ]
   end

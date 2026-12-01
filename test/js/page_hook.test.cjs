@@ -66,6 +66,15 @@ test("download-pdf saves the base64 PDF under its file name", () => {
   assert.equal(a.removed, true);
 });
 
+test("a visible event with no preceding hidden does not click the refresh button", () => {
+  // The hook element re-created while the tab was away starts with no hidden
+  // timestamp; a visible event right after mount must not read as "away
+  // longer than AWAY_MS".
+  const page = load();
+  page.visibility("visible");
+  assert.equal(page.hook.el.clicks, 0);
+});
+
 test("coming back after more than three seconds clicks the refresh button", () => {
   const page = load();
   page.visibility("hidden");

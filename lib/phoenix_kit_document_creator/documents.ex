@@ -744,20 +744,17 @@ defmodule PhoenixKitDocumentCreator.Documents do
   failure is swallowed, never crashes the caller.
   """
   @spec list_enabled_languages() :: [%{code: String.t(), name: String.t()}]
+  # `Languages` ships in every core the pin admits (floor 3.5.0), so it is
+  # called directly; the rescue/catch covers a disabled module and an
+  # unreachable settings table, not a missing one.
   def list_enabled_languages do
-    if Code.ensure_loaded?(Languages) do
-      try do
-        Languages.get_enabled_languages()
-        |> Enum.map(fn lang -> %{code: lang.code, name: lang.name} end)
-      rescue
-        _ in [ArgumentError, KeyError, MatchError, BadMapError] -> []
-        _ in [DBConnection.ConnectionError, Postgrex.Error] -> []
-      catch
-        :exit, _ -> []
-      end
-    else
-      []
-    end
+    Languages.get_enabled_languages()
+    |> Enum.map(fn lang -> %{code: lang.code, name: lang.name} end)
+  rescue
+    _ in [ArgumentError, KeyError, MatchError, BadMapError] -> []
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> []
+  catch
+    :exit, _ -> []
   end
 
   # Look up the project's primary language code via core's Languages
@@ -767,21 +764,15 @@ defmodule PhoenixKitDocumentCreator.Documents do
   # fallback — the form pre-select just renders empty, the user can
   # still pick from the dropdown.
   defp default_language_code do
-    if Code.ensure_loaded?(Languages) do
-      try do
-        case Languages.get_default_language() do
-          %{code: code} when is_binary(code) -> code
-          _ -> nil
-        end
-      rescue
-        _ in [ArgumentError, KeyError, MatchError, BadMapError] -> nil
-        _ in [DBConnection.ConnectionError, Postgrex.Error] -> nil
-      catch
-        :exit, _ -> nil
-      end
-    else
-      nil
+    case Languages.get_default_language() do
+      %{code: code} when is_binary(code) -> code
+      _ -> nil
     end
+  rescue
+    _ in [ArgumentError, KeyError, MatchError, BadMapError] -> nil
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> nil
+  catch
+    :exit, _ -> nil
   end
 
   defp apply_template_language(_doc_id, nil), do: :ok
@@ -1586,12 +1577,12 @@ defmodule PhoenixKitDocumentCreator.Documents do
   """
   @spec broadcast_files_changed() :: :ok
   def broadcast_files_changed do
-    if Code.ensure_loaded?(PhoenixKit.PubSubHelper) do
-      try do
-        PhoenixKit.PubSubHelper.broadcast(@pubsub_topic, {:files_changed, self()})
-      rescue
-        _ -> :ok
-      end
+    # `PubSubHelper` ships in every core the pin admits (floor 3.5.0); the
+    # rescue covers a registry that isn't running, not a missing module.
+    try do
+      PhoenixKit.PubSubHelper.broadcast(@pubsub_topic, {:files_changed, self()})
+    rescue
+      _ -> :ok
     end
 
     :ok

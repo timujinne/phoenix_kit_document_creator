@@ -43,20 +43,16 @@ defmodule PhoenixKitDocumentCreator.Taxonomy do
   # PubSub
   # ---------------------------------------------------------------------------
 
+  # `PubSubHelper` ships in every core the pin admits (floor 3.5.0), so both
+  # calls go to it directly — no `Code.ensure_loaded?/1` guard.
   @doc "Subscribes the caller to taxonomy change events."
   @spec subscribe() :: :ok | {:error, term()}
   def subscribe do
-    if Code.ensure_loaded?(PhoenixKit.PubSubHelper) do
-      PhoenixKit.PubSubHelper.subscribe(@pubsub_topic)
-    else
-      :ok
-    end
+    PhoenixKit.PubSubHelper.subscribe(@pubsub_topic)
   end
 
   defp broadcast(level, uuid) when is_atom(level) do
-    if Code.ensure_loaded?(PhoenixKit.PubSubHelper) do
-      PhoenixKit.PubSubHelper.broadcast(@pubsub_topic, {:doc_taxonomy_changed, level, uuid})
-    end
+    PhoenixKit.PubSubHelper.broadcast(@pubsub_topic, {:doc_taxonomy_changed, level, uuid})
 
     :ok
   end

@@ -39,10 +39,18 @@ defmodule PhoenixKitDocumentCreator.Integration.ModuleCallbacksTest do
     end
 
     test "js_sources/0 declares the hook bundle, which ships in priv/" do
-      assert [%{app: :phoenix_kit_document_creator, file: file, global: global}] =
-               PhoenixKitDocumentCreator.js_sources()
+      assert [
+               %{
+                 app: :phoenix_kit_document_creator,
+                 file: file,
+                 global: global,
+                 scope: :admin,
+                 hooks: hooks
+               }
+             ] = PhoenixKitDocumentCreator.js_sources()
 
       assert global == "PhoenixKitDocumentCreatorHooks"
+      assert hooks == ["PhoenixKitDocumentCreatorPage"]
       assert File.exists?(Path.join(:code.priv_dir(:phoenix_kit_document_creator), file))
     end
 
